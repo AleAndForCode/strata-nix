@@ -1,9 +1,8 @@
 { pkgs }:
 let
   inherit (pkgs) lib;
-  controlVersion = "0.1.75.2";
-  engineVersion = "0.1.73";
-  engineName = "${engineVersion}-linux-x86_64-cuda-cuda13";
+  controlVersion = "0.1.76";
+  cudaTarget = "linux-x86_64-cuda-cuda13";
   releases = "https://github.com/Niko1221/Strata/releases/download";
   runtimeLibs = with pkgs; [
     stdenv.cc.cc.lib
@@ -14,7 +13,7 @@ let
   terminal = pkgs.runCommand "strata-control-${controlVersion}" {
     src = pkgs.fetchurl {
       url = "${releases}/v0.2.28/strata-control-${controlVersion}-linux-x86_64.tar.gz";
-      hash = "sha256-9kLAlmTW/E+4z+pZfZM1N8XPwGJqxBCIGzbxOZrkmYs=";
+      hash = "sha256-eJUkvx2bFAJgxRlki8Sv499jgQsliDi5jhhy2um7UnQ=";
     };
   } ''
     mkdir -p "$out"
@@ -23,18 +22,36 @@ let
     test -x "$out/bin/strata"
   '';
 
-  engine = pkgs.runCommand "strata-engine-${engineName}" {
-    src = pkgs.fetchurl {
-      url = "${releases}/v0.2.25/strata-engine-${engineName}.tar.gz";
-      hash = "sha256-yya3Sk5isPgg5gDj2tDTDTO7afjeDyrTkW+ciCzuQaI=";
-    };
-  } ''
-    mkdir -p "$out"
-    # The signed component manifest covers the original archive members.
-    tar -xzf "$src" -C "$out"
-    test -x "$out/strata"
-    test -f "$out/engine-component.json"
-  '';
+  mkEngine = { component, version, release, hash }:
+    let
+      name = "${component}-${version}-${cudaTarget}";
+    in
+    pkgs.runCommand name {
+      src = pkgs.fetchurl {
+        url = "${releases}/${release}/${name}.tar.gz";
+        inherit hash;
+      };
+      passthru.componentDir = "${version}-${cudaTarget}-nix";
+    } ''
+      mkdir -p "$out"
+      # The signed component manifest covers the original archive members.
+      tar -xzf "$src" -C "$out"
+      test -x "$out/strata"
+      test -f "$out/engine-component.json"
+    '';
+
+  engine = mkEngine {
+    component = "strata-engine";
+    version = "0.1.73";
+    release = "v0.2.25";
+    hash = "sha256-yya3Sk5isPgg5gDj2tDTDTO7afjeDyrTkW+ciCzuQaI=";
+  };
+  qwen4Engine = mkEngine {
+    component = "strata-q4-lite";
+    version = "0.1.76";
+    release = "v0.2.28";
+    hash = "sha256-9l1CPSAtTq0eCe17aeYELc5N6MkkV7wnUvEGwf8Bj44=";
+  };
 
   meta = {
     description = "Strata Terminal and its NVIDIA CUDA 13 inference engine";
@@ -55,15 +72,19 @@ let
     export SSL_CERT_FILE="${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt"
     export REQUESTS_CA_BUNDLE="$SSL_CERT_FILE"
 
-    engine_link="$STRATA_COMPONENTS_DIR/engine/${engineName}-nix"
-    mkdir -p -- "$(dirname -- "$engine_link")"
-    if [[ $(readlink -- "$engine_link") != "${engine}" ]]; then
-      if [[ -e "$engine_link" && ! -L "$engine_link" ]]; then
-        printf 'Strata engine path already exists: %s\n' "$engine_link" >&2
-        exit 1
+    link_engine() {
+      local engine_link="$STRATA_COMPONENTS_DIR/$1" target="$2"
+      if [[ $(readlink -- "$engine_link") != "$target" ]]; then
+        if [[ -e "$engine_link" && ! -L "$engine_link" ]]; then
+          printf 'Strata engine path already exists: %s\n' "$engine_link" >&2
+          exit 1
+        fi
+        mkdir -p -- "$(dirname -- "$engine_link")"
+        ln -sfnT -- "$target" "$engine_link"
       fi
-      ln -sfnT -- "${engine}" "$engine_link"
-    fi
+    }
+    link_engine "engine/${engine.componentDir}" "${engine}"
+    link_engine "shapes/q4_lite/engine/${qwen4Engine.componentDir}" "${qwen4Engine}"
     exec "${terminal}/bin/strata" "$@"
   '';
 

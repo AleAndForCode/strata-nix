@@ -66,6 +66,9 @@ pkgs.writeShellApplication {
   meta.mainProgram = "strata-sandboxed";
   passthru.nixpak = sandbox;
   text = ''
+    if [[ -z "''${XDG_CONFIG_HOME:-}" && -n "''${XDG_DATA_HOME:-}" && -d "$XDG_DATA_HOME/strata/xdg-config/strata" ]]; then
+      export XDG_CONFIG_HOME="$XDG_DATA_HOME/strata/xdg-config"
+    fi
     state_home="''${XDG_STATE_HOME:-$HOME/.local/state}"
     export XDG_RUNTIME_DIR="''${XDG_RUNTIME_DIR:-$state_home/strata/nixpak-runtime}"
     (umask 077; mkdir -p -- "$XDG_RUNTIME_DIR")

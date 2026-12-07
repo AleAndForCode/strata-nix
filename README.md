@@ -4,7 +4,7 @@
 
 ## Run with Nix
 
-`strata` is the default package. `strata-sandboxed` runs the same CLI and CUDA engine through NixPak.
+`strata` is the default package. `strata-sandboxed` runs the same CLI through NixPak. Both launchers include the general CUDA engine for Flash-Next and the separate CUDA engine for Qwen4. Profiles that use component references select the appropriate engine on launch.
 
 ```sh
 nix run github:AleAndForCode/strata-nix -- --help
@@ -28,6 +28,8 @@ nix run 'github:AleAndForCode/strata-nix#strata-sandboxed' -- launch
 The sandbox gives Strata write access to `$XDG_DATA_HOME/strata`, with the standard per-user XDG data directory as the default base. To reuse an existing library in place, set `XDG_DATA_HOME` to the absolute path of the directory that contains your `strata` directory.
 
 Keep model shards, packs, tokenizers, draft-model files, and run profiles in that library. If you relocate it, update any absolute asset paths in your profiles. Symlink targets must also be visible inside the sandbox. The sandbox gives Strata its own `strata` subdirectories under the XDG config, cache, and state directories.
+
+Strata saves named launch presets under `$XDG_CONFIG_HOME/strata/launch-presets`, usually `~/.config/strata/launch-presets`. If an outer sandbox recreates your home directory, you can keep Strata's configuration in the persistent model library. With `XDG_DATA_HOME` set to that library's parent, run `mkdir -p -m 700 "$XDG_DATA_HOME/strata/xdg-config/strata"` and copy any existing Strata configuration there before recreating the outer sandbox. The sandboxed launcher uses this directory whenever you select that library. An explicit `XDG_CONFIG_HOME` takes precedence.
 
 When choosing a location with `launch --data-dir`, point it inside the mounted library. To check a saved profile's files and GPU from inside the sandbox, set `XDG_DATA_HOME` as described above and replace `PROFILE.json` with the profile filename.
 
