@@ -1,7 +1,7 @@
 { pkgs }:
 let
   inherit (pkgs) lib;
-  controlVersion = "0.1.76";
+  controlVersion = "0.1.78";
   cudaTarget = "linux-x86_64-cuda-cuda13";
   releases = "https://github.com/Niko1221/Strata/releases/download";
   runtimeLibs = with pkgs; [
@@ -12,8 +12,8 @@ let
 
   terminal = pkgs.runCommand "strata-control-${controlVersion}" {
     src = pkgs.fetchurl {
-      url = "${releases}/v0.2.28/strata-control-${controlVersion}-linux-x86_64.tar.gz";
-      hash = "sha256-eJUkvx2bFAJgxRlki8Sv499jgQsliDi5jhhy2um7UnQ=";
+      url = "${releases}/v0.2.29/strata-control-${controlVersion}-linux-x86_64.tar.gz";
+      hash = "sha256-WyQKY7ME7xX10C63mX/0o6WKqgFnW0Et50JD2fFp6qg=";
     };
   } ''
     mkdir -p "$out"
@@ -48,9 +48,9 @@ let
   };
   qwen4Engine = mkEngine {
     component = "strata-q4-lite";
-    version = "0.1.76";
-    release = "v0.2.28";
-    hash = "sha256-9l1CPSAtTq0eCe17aeYELc5N6MkkV7wnUvEGwf8Bj44=";
+    version = "0.1.77";
+    release = "v0.2.29";
+    hash = "sha256-0VgSUEWokvTkA/YzsAwnLDL/XemdvFw29FgbmgmMfEE=";
   };
 
   meta = {
